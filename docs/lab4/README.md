@@ -55,12 +55,42 @@
 | середовище | Node.js, macOS | 24.21.0 | — |
 
 ## 4. Як повторити мій прогін
-⏳ Текст, перевірений партнеркою на кроці 08 (`repro.md`). Чернетка:
-1. Node ≥ 22.12 (у мене 24.21.0), OpenCode 1.19.6, Ollama з моделлю `qwen3-8b-16k` (`ollama create qwen3-8b-16k -f scripts/harness/Modelfile`), **свій** ключ Gemini з AI Studio.
-2. `git clone https://github.com/lizka030330/Lab-1-Agent && cd Lab-1-Agent && git checkout lab4/step-00 && npm ci`; поруч — `git clone https://github.com/lizka030330/path-to-regexp && (cd path-to-regexp && npm ci)`.
-3. `cp .env.example .env.local` і вписати свій `GOOGLE_GENERATIVE_AI_API_KEY`; ключ для OpenCode — `opencode auth login`.
-4. Прогін харнеса по чужому коду: `npx tsx scripts/harness/run-queue.ts docs/lab4/foreign-tasks.jsonl --repo ../path-to-regexp --id f-01` → журнал у `docs/lab4/traces/foreign/<id>-<мітка>/run.json`, артефакти — у `../path-to-regexp/reports/lab4/harness/`.
-5. Вердикт: `npm run verify:harness -- --tasks docs/lab4/foreign-tasks.jsonl --criteria docs/lab4/foreign-criteria.jsonl --out docs/lab4/traces/foreign/verdicts ../path-to-regexp/reports/lab4/harness/<id>-<мітка>`.
+Команди — для macOS/Linux (bash/zsh). Кожна спроба — у **новій порожній теці**; свій `.env.local` не копіювати, ключ — **свій** (ключами не обмінюємось).
+
+**Що саме перевіряється (з повторної перевірки, крок 08):**
+- Уся Лабораторна 4 — на гілці **`lab4/step-00`** курсового репозиторію; на `main` її ще немає (злиття — після знімка Лаб. 3). На `main` теки `docs/lab4/` не буде.
+- SHA курсового репозиторію я даю окремо. Якщо замість SHA прийшов плейсхолдер або нічого — візьміть кінчик гілки: `git rev-parse origin/lab4/step-00`, і **запишіть цей SHA** у свій звіт. Перевіряйте той SHA, а не гілку, що рухається.
+- Форк: коміти `16f2a46` (частина B) і `75eff6e` (частина C) — вони фіксовані.
+
+**Передумови:**
+- Node ≥ 22.12 (у мене 24.21.0) і npm; git.
+- OpenCode **1.19.6**: `opencode --version`; якщо інша версія — `npm i -g opencode-ai@1.19.6` (на 1.19.0 мій прогін не перевірявся).
+- Власний ключ Gemini API з https://aistudio.google.com/apikey.
+- **Ollama не потрібна** для частин A–C. Вона знадобиться лише для необовʼязкового вердикту судді (крок A.6): `ollama create qwen3-8b-16k -f scripts/harness/Modelfile`.
+- **`.env.local` для частин A–C не потрібен.** У `.env.example` понад 40 змінних — це весь продукт Лаб. 1–4 (деплой, Langfuse, сховища, OpenRouter); для прогону харнеса потрібен лише ключ Gemini у змінній середовища (крок A.4).
+
+### A. Прогін харнеса в курсовому репозиторії (до появи артефакту й журналу)
+1. `mkdir -p ~/repro/lab4-$(date +%Y%m%d-%H%M) && cd $_ && git clone https://github.com/lizka030330/Lab-1-Agent && cd Lab-1-Agent && git checkout <SHA курсового>`
+2. **До встановлення** прочитати: `package.json` (скрипти), `opencode.json` (MCP-сервери: `context7` — віддалений, `lab2-corpus` — локальний `npx tsx src/mcp/server.ts`), `.opencode/agents/harness.md` (дозволи агента харнеса: запис у файли — так, крім `opencode.json`, `.opencode/**`, `.github/**`; bash — лише `npm test*`, `npm run typecheck*`, `npm run lint*`, `git diff*`, `git status*`).
+3. `npm ci`
+4. Ключ для OpenCode — свій: `export GOOGLE_GENERATIVE_AI_API_KEY=<ваш ключ>` у тому самому терміналі (або `opencode auth login` → Google). У файли репозиторію ключ не писати.
+5. `npx tsx scripts/harness/run-queue.ts docs/lab3/tasks.jsonl --id t-07 --no-push`
+   - агент — `google/gemini-3.6-flash` (інша модель: `HARNESS_MODEL=google/<модель> npx tsx …`);
+   - **доказ:** рядок `t-07: ok, <N> с, acceptance pass, змінено файлів: 1 → …` і тека `docs/lab3/runs/t-07-<мітка>/` з `run.json` (непорожній журнал: `exit_status`, `acceptance`, токени), `patch.diff`, `output.txt`, `agent.log`. Задача `t-07` — створити `tests/error-pct.test.ts`; у мене на `gemini-3.5-flash-lite` вона йде ≈ 20–30 с.
+6. (необовʼязково) вердикт судді: `ollama serve`, потім `npm run verify:harness -- docs/lab3/runs/t-07-<мітка>` → `… → pass`.
+
+### B. Характеризаційні тести у форку (на незміненому коді)
+1. У новій теці: `git clone https://github.com/lizka030330/path-to-regexp && cd path-to-regexp && git checkout 16f2a46` — код проєкту такий самий, як на нульовій точці `c439054`: між ними лише коміт звітів `42a0bf6` і коміт тестів (перевірка: `git diff --stat c439054 16f2a46 -- src/index.ts` — порожньо).
+2. **До встановлення** прочитати `package.json`: `npm ci` виконає `prepare` (`ts-scripts install && npm run build` — ставить git-хуки й збирає `dist/`).
+3. `npm ci`
+4. `npx vitest run src/characterization.spec.ts` → **доказ:** `Test Files 1 passed (1)`, `Tests 8 passed (8)`, код виходу 0.
+
+### C. Відкат зміни кроку 02 у форку (за [`rollback.md`](rollback.md))
+1. У тому самому клоні форка: `git checkout -b drill-check 75eff6e` — стан ПІСЛЯ зміни (`291b8d3`) і ПІСЛЯ нового тесту (`26f6f61`).
+2. Зміна на місці: `npx vitest run src/decode-error.spec.ts` → `Tests 3 passed (3)`.
+3. Відкат рівно одного коміту — коміту зміни: `git revert --no-edit 291b8d3`
+4. **Доказ:** `npx vitest run src/characterization.spec.ts` → `Tests 8 passed (8)` (поведінка кроку 01 ціла); `npx vitest run src/decode-error.spec.ts` → **червоний** `Tests 2 failed | 1 passed (3)` і файл тесту на місці (відкат не забрав тест); `git log --oneline -3` починається з `Revert "fix: name the param …"`.
+5. Звірити з таблицею [`rollback.md` §2](rollback.md) — там мої числа й SHA відкоту `671ec0c`.
 
 ## 5. Числа одним місцем
 - **Вартість одного прогону** ([cost.md](https://github.com/lizka030330/Lab-1-Agent/blob/cd84ffac2db5a2b32672b4c2266e7e9cf10dcc99/docs/lab4/cost.md)): конфігурація A — 220 740 токенів і $0,036 на пройдену задачу, B — 329 476 і $0,094 (8/8 обидві). **На ×10 задач** першим упирається час, а не квота: B — ≈ 3,5 год, і одна задача взяла 722 з 900 с; паралельно вже 3 задачі B уперлися б у 2M TPM.
