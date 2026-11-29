@@ -1,6 +1,5 @@
 # Лабораторна 4 — пакет доказів
 
-- Автор: **⏳ ПІБ, група** · дата подання: **⏳ РРРР-ММ-ДД**
 - Курсовий репозиторій: https://github.com/lizka030330/Lab-1-Agent · SHA подання: **⏳ після злиття `lab4/step-00` у `main`** (усі посилання нижче прибиті до `cd84ffa` — стан, на якому закрито кроки 00–07 і браму; злиття — звичайним merge-комітом, щоб ці SHA лишились в історії `main`)
 - Форк чужого проєкту: https://github.com/lizka030330/path-to-regexp (форк [pillarjs/path-to-regexp](https://github.com/pillarjs/path-to-regexp)) · SHA подання: `b40e3ba` (`master`) · ліцензія: MIT, © 2014 Blake Embrey — [LICENSE](https://github.com/lizka030330/path-to-regexp/blob/b40e3ba1072cec4df95b3a4e98b93b096ca66eac/LICENSE)
 - Задеплоєний застосунок: https://lab-1-agent-git-lab4-step-00-efremka.vercel.app (preview, Vercel Authentication) · **посилання для викладача без входу:** https://lab-1-agent-git-lab4-step-00-efremka.vercel.app/?_vercel_share=O9YVdPYixNLKxNlSFUPUOcF65BVdtiSA · сторінка мультимодальності — `/multimodal`
@@ -90,7 +89,7 @@
 2. Зміна на місці: `npx vitest run src/decode-error.spec.ts` → `Tests 3 passed (3)`.
 3. Відкат рівно одного коміту — коміту зміни: `git revert --no-edit 291b8d3`
 4. **Доказ:** `npx vitest run src/characterization.spec.ts` → `Tests 8 passed (8)` (поведінка кроку 01 ціла); `npx vitest run src/decode-error.spec.ts` → **червоний** `Tests 2 failed | 1 passed (3)` і файл тесту на місці (відкат не забрав тест); `git log --oneline -3` починається з `Revert "fix: name the param …"`.
-5. Звірити з таблицею [`rollback.md` §2](rollback.md) — там мої числа й SHA відкоту `671ec0c`.
+5. Звірити з таблицею [`rollback.md` §2](rollback.md) — там мої числа й SHA відкоту `671ec0c`. Ваш SHA відкоту буде інший: хеш revert-коміту залежить від автора й часу. Порівнюйте результати тестів, а не хеш.
 
 ## 5. Числа одним місцем
 - **Вартість одного прогону** ([cost.md](https://github.com/lizka030330/Lab-1-Agent/blob/cd84ffac2db5a2b32672b4c2266e7e9cf10dcc99/docs/lab4/cost.md)): конфігурація A — 220 740 токенів і $0,036 на пройдену задачу, B — 329 476 і $0,094 (8/8 обидві). **На ×10 задач** першим упирається час, а не квота: B — ≈ 3,5 год, і одна задача взяла 722 з 900 с; паралельно вже 3 задачі B уперлися б у 2M TPM.
